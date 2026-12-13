@@ -7,7 +7,13 @@ import { u } from '../lib/site.js';
 
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const usCases = cases.filter((c) => c[C.country] === 'United States');
-const usDefs = defendants.filter((d) => d[D.country] === 'United States');
+// Defendants first charged after the 17 Nov 2026 joint statement are left out
+// of the cross-check, because the statement could not have counted them.
+// DF-034 (Shao): S2 superseding indictment filed under seal 24 Nov 2026.
+const AFTER_STATEMENT = new Set(['DF-034']);
+const usDefsAll = defendants.filter((d) => d[D.country] === 'United States');
+const usDefs = usDefsAll.filter((d) => !AFTER_STATEMENT.has(d[D.id]));
+const usLater = usDefsAll.filter((d) => AFTER_STATEMENT.has(d[D.id]));
 const usPeople = sum(usDefs.filter(isIndividual).map(persons));
 const usCompanies = sum(usDefs.filter(isCompany).map(persons));
 const notChina = cases.filter((c) => !destinationIsChina(c)).map((c) => c[C.id]);
@@ -54,7 +60,8 @@ const STATEMENT_URL = 'https://www.justice.gov/opa/pr/joint-statement-department
     <h2 id="cross-check">Cross-check against the US government's count</h2>
     <p>
       On 17 November 2026, the Departments of Commerce and Justice stated that "seventeen defendants across six separate investigations have been charged" in semiconductor smuggling cases under the current administration (<a href={STATEMENT_URL}>joint statement</a>).
-      The {usCases.length} US cases in this tracker contain {usPeople} individuals and {usCompanies} {usCompanies === 1 ? 'company' : 'companies'}, or {usPeople + usCompanies} defendants.
+      Counting only defendants charged by that date, the {usCases.length} US cases in this tracker contain {usPeople} individuals and {usCompanies} {usCompanies === 1 ? 'company' : 'companies'}, or {usPeople + usCompanies} defendants.
+      {usLater.length > 0 && <>Charged later and left out of this comparison: {usLater.map((d, i) => <>{i > 0 && '; '}{d[D.name]} (<a href={u(`/cases/${d[D.caseId]}/`)}>{d[D.caseId]}</a>, superseding indictment filed under seal 24 November 2026 and unsealed 8 December 2026)</>)}.</>}
     </p>
     <p><strong>This match is an inference.</strong> The statement did not list the cases it counted, so it cannot be confirmed that its six investigations are the same as the {usCases.length} US cases here.</p>
 

@@ -10,7 +10,7 @@ import { u, tipMailto } from '../lib/site.js';
 
     <h2>The project</h2>
     <p>{SITE.name} is an open, case-level and defendant-level record of criminal and regulatory enforcement against people and companies accused of diverting advanced AI chips, or servers containing them, to China in violation of export controls. It records who has been charged, where, with what, and what happened next, from court records and official statements.</p>
-    <p>It exists to give journalists and researchers accurate, citable numbers about the enforcement response. It does not estimate how much hardware has been smuggled. The data is free to reuse under <a href={SITE.licenseUrl} rel="license">{SITE.license}</a>.</p>
+    <p>It exists to give journalists and researchers accurate, citable numbers about the enforcement response. It does not make its own estimate of how much hardware has been smuggled; the <a href={u('/findings/#estimates')}>Findings</a> page lists published outside estimates for context. The data is free to reuse under <a href={SITE.licenseUrl} rel="license">{SITE.license}</a>.</p>
 
     <h2>Author</h2>
     <p><strong>{SITE.author}</strong>, {SITE.affiliation}{SITE.profileUrl && <> (<a href={SITE.profileUrl} rel="noopener">Stanford profile</a>)</>}.</p>

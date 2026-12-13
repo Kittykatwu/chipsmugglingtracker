@@ -113,6 +113,34 @@ const maxMonths = Math.max(...sentenced.map((d) => Math.max(num(d[D.maxYears]) *
   <h2>Money</h2>
   <BarChart id="value" title="Value alleged by authorities to have reached China, by case" sub="Only amounts that authorities say were actually delivered to China. Allegations, not proven amounts. Order values, wire transfers and seizures are excluded." rows={byValue} labelHeader="Case" valueHeader="Value alleged to have reached China (USD)" footnote={`Not shown (no delivered value stated, or $0): ${valueExcluded.join(', ')}.`} />
 
+  <section class="callout estimates" id="estimates" aria-labelledby="est-h">
+    <h3 id="est-h" style="margin-top:0">What analysts estimate</h3>
+    <p>The figures above count only what authorities have alleged in charged cases, so they are a floor. The estimates below are third-party figures for context. They come from models, trade statistics and reporting, not from court records. They are not part of the tracker's data, are not checked against charged cases, and should not be added to the tracker's totals or to each other.</p>
+    <ul class="est-list">
+      <li>
+        <p class="est-figure">$11 billion or more in 2026</p>
+        <p><a href="https://newsletter.semianalysis.com/p/no-red-flags-jensen-is-back-but-things">SemiAnalysis</a> (Jordan Nanos, Dylan Patel, Simi Sherman and others), 4 December 2026, subscriber article. Value of smuggled AI servers visible in public trade statistics alone; for example, China reports far more server imports from Taiwan than Taiwan reports exporting. Caveat: the trade category also covers general-purpose servers.</p>
+      </li>
+      <li>
+        <p class="est-figure">290,000 to 1.6 million chips through 2025</p>
+        <p><a href="https://epoch.ai/publications/chip-smuggling">Epoch AI</a> (Isabel Juniewicz), 29 April 2026, updated 9 December 2026. Range of Nvidia H100-equivalent chips smuggled to China through the end of 2025 (90% confidence interval), with a median of about 660,000: roughly a third of China's AI computing capacity and about 3% of the world's.</p>
+      </li>
+      <li>
+        <p class="est-figure">More than $3 billion through Malaysia</p>
+        <p><a href="https://epoch.ai/data-insights/malaysia-china-chip-smuggling">Epoch AI data insight</a> (Isabel Juniewicz and Lucio Melito), 17 September 2026. China recorded $3.8 billion of server imports from Malaysia from April 2024 to June 2025, while Malaysia recorded $0.6 billion of exports to China. The authors say the gap is consistent with more than $3 billion (about 150,000 H100-equivalents) of smuggling, but does not prove diversion.</p>
+      </li>
+      <li>
+        <p class="est-figure">At least $1 billion in three months of 2025</p>
+        <p>Financial Times, as <a href="https://finance.yahoo.com/news/nvidia-ai-chips-worth-1-122750584.html">reported by Reuters</a>, 24 July 2025. Nvidia B200, H100 and H200 chips smuggled to China in the three months after US export controls were tightened. Reuters said it could not independently verify the report.</p>
+      </li>
+      <li>
+        <p class="est-figure">About 140,000 chips in 2024</p>
+        <p><a href="https://www.cnas.org/publications/reports/countering-ai-chip-smuggling-has-become-a-national-security-priority">Center for a New American Security</a> (Erich Grunewald and Tim Fist), 11 June 2025. Median estimate of AI chips smuggled to China in 2024, within a range of 10,000 to several hundred thousand. Caveat: a probabilistic model, not a sum of confirmed cases.</p>
+      </li>
+    </ul>
+    <p class="small text-2">Estimates are listed newest first and are reported as published. Each figure was checked against its original source on 13 December 2026.</p>
+  </section>
+
   <h2>Routes and hardware</h2>
   <BarChart id="transit" title="Transit countries named" sub="Number of cases (including seizures) whose sources name each country as a transit point. Regions that do not name a country are not counted." rows={byTransit} labelHeader="Country" valueHeader="Cases" />
   <BarChart id="hardware" title="Hardware named" sub="Number of cases whose sources name each chip model. One case can name several." rows={byHardware} labelHeader="Hardware" valueHeader="Cases" />
@@ -129,4 +157,9 @@ const maxMonths = Math.max(...sentenced.map((d) => Math.max(num(d[D.maxYears]) *
   .pb { display: flex; align-items: center; gap: 0.5rem; font-variant-numeric: tabular-nums; }
   .pf { display: block; height: 14px; border-radius: 0 4px 4px 0; }
   @media (max-width: 560px) { .pairs li { grid-template-columns: 1fr; } }
+  .estimates { border-left-color: var(--b-neutral-edge); }
+  .est-list { list-style: none; margin: 0.75rem 0; padding: 0; display: grid; gap: 0.9rem; }
+  .est-list li { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+  .est-list p { margin: 0 0 0.25rem; }
+  .est-figure { font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>
