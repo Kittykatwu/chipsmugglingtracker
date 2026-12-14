@@ -3,12 +3,13 @@ import Base from '../layouts/Base.astro';
 import BarChart from '../components/BarChart.astro';
 import {
   cases, defendants, C, D, num, persons, isIndividual, hardwareTags, HARDWARE_TERMS,
-  transitCountries, monthsBetween,
+  transitCountries, monthsBetween, isSeizureOnly,
 } from '../lib/data.js';
 import { DEFENDANT_STATUSES } from '../lib/status.js';
 import { fmtMoney, fmtSentence } from '../lib/format.js';
 import { asOfDisplay, METRICS } from '../lib/metrics.js';
 import { u } from '../lib/site.js';
+import { HEADLINE_ESTIMATE as EST } from '../lib/estimates.js';
 
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const inds = defendants.filter(isIndividual);
@@ -59,14 +60,87 @@ const sentencedAll = defendants.filter((d) => (d[D.sentenceMonths] || '').trim()
 const sentenced = sentencedAll.filter((d) => num(d[D.sentenceMonths]) !== null && num(d[D.maxYears]) !== null);
 const sentencedOther = sentencedAll.filter((d) => !sentenced.includes(d));
 const maxMonths = Math.max(...sentenced.map((d) => Math.max(num(d[D.maxYears]) * 12, num(d[D.sentenceMonths]))), 1);
+
+// ---------- Key findings: every figure below is computed from the CSVs ----------
+const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthYear = (iso) => { const m = /^(\d{4})-(\d{2})/.exec(iso || ''); return m ? `${FULL_MONTHS[Number(m[2]) - 1]} ${m[1]}` : ''; };
+const listJoin = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
+// Semicolons when items themselves contain "and" (e.g. "12 months and 1 day").
+const listJoinSemi = (a) => (a.some((x) => / and /.test(x)) && a.length > 2 ? `${a.slice(0, -1).join('; ')}; and ${a.at(-1)}` : listJoin(a));
+const nCases = cases.length;
+
+// Scale
+const totalPeople = sum(inds.map(persons));
+const chargedCases = cases.filter((c) => !isSeizureOnly(c));
+const seizureCases = cases.filter(isSeizureOnly);
+const firstCharged = chargedCases.map((c) => c[C.firstAction]).filter(Boolean).sort()[0];
+const countryPhrase = listJoin(byCountry.map((r) => `${r.label === 'United States' ? 'the United States' : r.label} (${r.value})`));
+
+// Routes: raw transit text, so a region-only entry ("Southeast Asia") still counts
+const SEA = /\b(southeast asia|malaysia|singapore|thailand|indonesia|vietnam|philippines|cambodia|laos|myanmar|brunei)\b/i;
+const seaCases = cases.filter((c) => SEA.test(c[C.transit] || '')).length;
+const transitCut = byTransit[Math.min(2, byTransit.length - 1)]?.value ?? 0;
+const topTransit = byTransit.filter((r) => r.value >= transitCut);
+
+// Outcomes (individuals, counted by persons represented)
+const statusCount = (...s) => sum(inds.filter((d) => s.includes(d[D.status])).map(persons));
+const sentencedInds = inds.filter((d) => d[D.status] === 'Sentenced');
+const sentenceList = sentencedInds
+  .map((d) => ({ n: num(d[D.sentenceMonths]), t: fmtSentence(d[D.sentenceMonths]) }))
+  .sort((a, b) => (a.n ?? -1) - (b.n ?? -1))
+  .map((s) => s.t.charAt(0).toLowerCase() + s.t.slice(1));
+const sentMax = sentencedInds.map((d) => num(d[D.maxYears])).filter((n) => n !== null);
+const maxPhrase = sentMax.length === 0 ? '' : Math.min(...sentMax) === Math.max(...sentMax)
+  ? `${Math.max(...sentMax)} years` : `${Math.min(...sentMax)} to ${Math.max(...sentMax)} years`;
+const restParts = [
+  [statusCount('Convicted at trial'), 'have been convicted at trial and await sentencing'],
+  [statusCount('Pleaded guilty - awaiting sentence', 'Pleaded guilty - sentence not confirmed'), 'have pleaded guilty but have no confirmed sentence'],
+  [statusCount('Pleaded not guilty - awaiting trial'), 'have pleaded not guilty'],
+  [statusCount('Charged - pending'), 'have been charged with no plea reported'],
+  [statusCount('Fugitive'), 'are fugitives'],
+  [statusCount('Acquitted', 'Dismissed'), 'have been acquitted or had charges dismissed'],
+].filter(([n]) => n > 0).map(([n, t]) => `${n} ${n === 1 ? t.replace(/^have /, 'has ').replace(/^are /, 'is a ').replace(/fugitives$/, 'fugitive') : t}`);
+
+// Money
+const reachedMetric = METRICS.find((m) => m.key === 'reached-china');
+const largestValue = byValue[0];
+
+// Time to action
+const monthVals = byMonths.map((r) => r.value);
+
+// Detection
+const DETECT_PROSE = {
+  'Customs / border inspection': 'customs or border inspections',
+  'Law enforcement investigation': 'law enforcement investigations',
+  'Export-control end-use check': 'export-control end-use checks',
+  'Supplier or chipmaker compliance': "a chipmaker's or supplier's own compliance checks",
+  'Foreign government referral': 'referrals from a foreign government',
+};
+const detectCounts = Object.entries(cases.reduce((m, c) => { const k = c[C.detected] || 'Not stated'; m[k] = (m[k] || 0) + 1; return m; }, {}))
+  .sort((a, b) => b[1] - a[1]);
+const [topDetect, topDetectN] = detectCounts[0] ?? ['', 0];
+const complianceN = cases.filter((c) => c[C.detected] === 'Supplier or chipmaker compliance').length;
+
+// Insiders
+const insiderCases = cases.filter((c) => /^y/i.test(c[C.insider] || '')).length;
 ---
 <Base title="Findings" description={`Charts computed from the tracker data: people charged by country, status of defendants, value alleged to have reached China, transit countries, hardware and time to first action. Data as of ${asOfDisplay}.`}>
   <h1>Findings</h1>
   <p class="lede">Simple counts computed from the data at build time, as of {asOfDisplay}. Each chart has a table version.</p>
 
-  <section class="callout callout-placeholder" aria-labelledby="kf">
+  <section class="callout key-findings" aria-labelledby="kf">
     <h2 id="kf" style="margin-top:0">Key findings</h2>
-    <p class="placeholder">[Key findings: to be written by the author. This section is intentionally left blank.]</p>
+    <ul class="kf-list">
+      <li><strong>Scale.</strong> {totalPeople} people have been charged in {chargedCases.length} cases in {byCountry.length} countries: {countryPhrase}. The first charges came in {monthYear(firstCharged)}.{seizureCases.length > 0 && ` ${seizureCases.length === 1 ? 'One more case is a seizure' : `Another ${seizureCases.length} cases are seizures`} with no one charged yet.`}</li>
+      <li><strong>Routes.</strong> {seaCases === nCases ? `All ${nCases}` : `${seaCases} of ${nCases}`} cases name a Southeast Asian country, or the region, as a transit point. The countries named most often are {listJoin(topTransit.map((r, i) => (i === 0 ? `${r.label} (${r.value} cases)` : `${r.label} (${r.value})`)))}. <a href="#transit">Chart</a></li>
+      <li><strong>Outcomes.</strong> {sentencedInds.length === 0 ? `None of the ${totalPeople} people charged has been sentenced.` : `${sentencedInds.length} of the ${totalPeople} have been sentenced: ${listJoinSemi(sentenceList)}${maxPhrase ? `, against statutory maximums of ${maxPhrase} on the top count` : ''}.`}{restParts.length > 0 && ` Of the rest, ${listJoin(restParts)}.`} <a href="#status">Chart</a></li>
+      <li><strong>Money.</strong> Authorities say {reachedMetric.display} worth of hardware reached China, in the {byValue.length} cases that state an amount{largestValue && `; the largest, ${largestValue.label.split(' · ')[0]}, accounts for ${largestValue.display}`}. These are allegations from charged cases only, so they are a floor.</li>
+      <li><strong>Outside estimate.</strong> <a href={EST.url}>{EST.source}</a> estimates {EST.figure} of {EST.what} {EST.period}, based on {EST.basis} ({EST.date}). This is a third-party estimate, not tracker data, and it is not checked against charged cases. {EST.caveat} <a href="#estimates">Other estimates</a></li>
+      <li><strong>Time to action.</strong> Alleged schemes ran for {avgMetric.display} months on average before the first arrest, charge or indictment (range {Math.min(...monthVals).toFixed(1)} to {Math.max(...monthVals).toFixed(1)} months, across {byMonths.length} cases). <a href="#months">Chart</a></li>
+      <li><strong>Detection.</strong> Cases most often came to light through {DETECT_PROSE[topDetect] ?? topDetect.toLowerCase()} ({topDetectN} of {nCases}). {complianceN === 0 ? "None began with a chipmaker's or supplier's own compliance check." : `${complianceN === 1 ? 'One' : complianceN} began with a chipmaker's or supplier's own compliance check.`}</li>
+      {insiderCases > 0 && <li><strong>Insiders.</strong> In {insiderCases} of {nCases} cases, the people charged include insiders at a major chip or server company.</li>}
+    </ul>
+    <p class="small text-2" style="margin-top:.6rem">Computed from the data as of {asOfDisplay}. Charges are allegations. Anyone who has not pleaded guilty or been convicted is presumed innocent.</p>
   </section>
 
   <h2>People and outcomes</h2>
@@ -157,6 +231,8 @@ const maxMonths = Math.max(...sentenced.map((d) => Math.max(num(d[D.maxYears]) *
   .pb { display: flex; align-items: center; gap: 0.5rem; font-variant-numeric: tabular-nums; }
   .pf { display: block; height: 14px; border-radius: 0 4px 4px 0; }
   @media (max-width: 560px) { .pairs li { grid-template-columns: 1fr; } }
+  .kf-list { margin: 0.5rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; }
+  .kf-list strong { font-weight: 600; }
   .estimates { border-left-color: var(--b-neutral-edge); }
   .est-list { list-style: none; margin: 0.75rem 0; padding: 0; display: grid; gap: 0.9rem; }
   .est-list li { border-top: 1px solid var(--line); padding-top: 0.75rem; }

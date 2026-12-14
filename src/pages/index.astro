@@ -7,6 +7,7 @@ import { METRICS, asOfDisplay } from '../lib/metrics.js';
 import { developments } from '../lib/developments.js';
 import { fmtDate } from '../lib/format.js';
 import { u, datasetJsonLd } from '../lib/site.js';
+import { HEADLINE_ESTIMATE as EST } from '../lib/estimates.js';
 
 const devs = developments(5);
 const description = `Tracking what happens when people are caught smuggling advanced AI chips, such as Nvidia H100, H200 and B300 GPUs, to China: an open, case-level and defendant-level record of charges, pleas, sentences and seizures, with citable numbers and downloadable data.`;
@@ -38,6 +39,12 @@ const description = `Tracking what happens when people are caught smuggling adva
     {METRICS.map((m) => <Stat m={m} />)}
   </ul>
 
+  <aside class="callout est-home" aria-labelledby="est-home-h">
+    <p id="est-home-h" class="est-home-label">Outside estimate, not tracker data</p>
+    <p class="est-home-figure">{EST.figure} <span>of {EST.what} {EST.period}</span></p>
+    <p class="small">Estimated by <a href={EST.url}>{EST.source}</a> ({EST.date}) from {EST.basis}. {EST.caveat} The headline numbers above count only what authorities allege in charged cases, so the two should not be added together. <a href={u('/findings/#estimates')}>More estimates and caveats</a></p>
+  </aside>
+
   <h2 id="recent">Recent developments</h2>
   <ul class="dev-list">
     {devs.map((d) => (
@@ -54,3 +61,10 @@ const description = `Tracking what happens when people are caught smuggling adva
   </ul>
   <p class="small muted">Dates are each row's "Status as of" or "First official action" date. See <a href={u('/updates/')}>Updates</a> for every change to the data.</p>
 </Base>
+<style>
+  .est-home { border-left-color: var(--b-neutral-edge); margin-top: 1.25rem; }
+  .est-home p { margin: 0 0 0.35rem; }
+  .est-home-label { font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); }
+  .est-home-figure { font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .est-home-figure span { font-size: 1rem; font-weight: 400; }
+</style>
